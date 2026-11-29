@@ -5,10 +5,19 @@
   "keywords": [
     "screen-mirroring",
     "screen-sharing",
+    "screen-recorder",
     "iphone",
+    "ios",
+    "camera",
+    "microphone",
+    "airplay",
+    "airplay-alternative",
+    "mirror",
     "webrtc",
     "qr-code",
-    "lan"
+    "lan",
+    "local-first",
+    "npx"
   ],
   "homepage": "https://github.com/cgadde16/qrcast#readme",
   "repository": {
