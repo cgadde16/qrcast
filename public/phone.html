@@ -44,6 +44,8 @@
   #stop { background: transparent; color: var(--text); border: 1px solid var(--line); }
   #camera { background: none; border: 0; height: 48px; font-size: 15px; font-weight: 400; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
   .spacer { height: 48px; }
+  #microw { display: flex; align-items: center; justify-content: center; gap: 10px; height: 44px; margin-bottom: 8px; font-size: 15px; color: var(--soft); cursor: pointer; }
+  #microw input { width: 18px; height: 18px; margin: 0; accent-color: var(--text); }
 </style>
 </head>
 <body>
@@ -55,6 +57,7 @@
   <span id="timer" hidden>0:00</span>
 </main>
 
+<label id="microw"><input type="checkbox" id="mic"> Include microphone audio</label>
 <button id="screen" type="button">Share screen</button>
 <button id="camera" type="button">Test with the camera instead</button>
 <button id="stop" type="button" hidden>Stop sharing</button>
@@ -80,6 +83,7 @@ function setPhase(phase) {
   const running = phase !== 'ready';
   $('screen').hidden = running;
   $('camera').hidden = running;
+  $('microw').hidden = running;
   $('stop').hidden = !running;
   $('spacer').hidden = !running;
   $('dot').hidden = phase !== 'live';
@@ -120,6 +124,16 @@ async function start(kind) {
   } catch (e) {
     return say('Capture was not started (' + e.name + ': ' + e.message + ').', 'error');
   }
+  // Safari cannot capture the phone's own sound, so audio means the microphone.
+  let micNote = '';
+  if ($('mic').checked) {
+    try {
+      const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mic.getAudioTracks().forEach((t) => stream.addTrack(t));
+    } catch (e) {
+      micNote = ' (no microphone: ' + e.name + ')';
+    }
+  }
 
   setPhase('connecting');
   say('Looking for the PC…');
@@ -133,11 +147,12 @@ async function start(kind) {
     if (kind === 'screen') track.contentHint = 'detail';
     track.addEventListener('ended', () => { if (conn === pc) stop('Sharing ended.'); });
     const sender = conn.addTrack(track, stream);
+    stream.getAudioTracks().forEach((t) => conn.addTrack(t, stream));
 
     conn.onconnectionstatechange = () => {
       if (conn !== pc) return;
       const s = conn.connectionState;
-      if (s === 'connected') { setPhase('live'); say('Your screen is showing on the PC.'); }
+      if (s === 'connected') { setPhase('live'); say('Your screen is showing on the PC.' + micNote); }
       else if (s === 'disconnected') say('Connection interrupted…');
       else if (s === 'failed') stop('Connection to the PC failed. Are both on the same Wi-Fi?');
     };

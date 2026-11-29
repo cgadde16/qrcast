@@ -87,6 +87,10 @@
       <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="currentColor"/></svg>
       <span id="reclabel">Record</span>
     </button>
+    <button id="sound" type="button" hidden>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path id="soundwave" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" opacity=".35"/></svg>
+      <span id="soundlabel">Unmute</span>
+    </button>
     <span class="sep" aria-hidden="true"></span>
     <span id="stat"></span>
     <span class="sep" aria-hidden="true"></span>
@@ -120,6 +124,14 @@ $('copy').onclick = async () => {
   setTimeout(() => { $('hint').textContent = 'Same Wi-Fi only'; }, 1500);
 };
 
+// Starts muted so the browser allows autoplay; a click turns the sound on.
+function setMuted(m) {
+  video.muted = m;
+  $('soundlabel').textContent = m ? 'Unmute' : 'Mute';
+  $('soundwave').setAttribute('opacity', m ? '.35' : '1');
+}
+$('sound').onclick = () => setMuted(!video.muted);
+
 function show(streaming, message) {
   $('pair').hidden = streaming;
   stage.hidden = !streaming;
@@ -131,6 +143,8 @@ function show(streaming, message) {
     if (document.fullscreenElement) document.exitFullscreen();
     video.srcObject = null;
     $('stat').textContent = '';
+    setMuted(true);
+    $('sound').hidden = true;
   }
 }
 
@@ -160,7 +174,9 @@ events.addEventListener('offer', async (e) => {
   const conn = pc = new RTCPeerConnection();
 
   conn.ontrack = (ev) => {
-    video.srcObject = ev.streams[0] || new MediaStream([ev.track]);
+    const s = ev.streams[0] || new MediaStream([ev.track]);
+    if (video.srcObject !== s) video.srcObject = s;
+    if (ev.track.kind === 'audio') $('sound').hidden = false;
     show(true);
   };
   // The phone opens a data channel; it closes as soon as the phone stops sharing.

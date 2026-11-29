@@ -1,6 +1,6 @@
 # QRcast
 
-Stream your iPhone screen to your PC by scanning a QR code. Nothing to install on the phone.
+Stream your iPhone screen or camera, with microphone audio, to your PC by scanning a QR code. Nothing to install on the phone.
 
 The PC shows a QR code. You scan it with the iPhone, tap **Share screen**, and the phone screen appears in a browser window on the PC, where you can watch it fullscreen or record it.
 
@@ -13,10 +13,10 @@ The PC shows a QR code. You scan it with the iPhone, tap **Share screen**, and t
 ```
  phone browser ── HTTPS: page + pairing ──▶ qrcast (Node, on the PC)
        │                                            │
-       └────────── WebRTC video, direct over the LAN ──────▶ viewer page (PC browser)
+       └────────── WebRTC video + audio, direct over LAN ──▶ viewer page (PC browser)
 ```
 
-- The video goes directly from the phone to the PC over your local network (WebRTC, peer to peer). No STUN/TURN or other outside server is involved and nothing leaves the network.
+- Video (and microphone audio, if enabled) goes directly from the phone to the PC over your local network (WebRTC, peer to peer). No STUN/TURN or other outside server is involved and nothing leaves the network.
 - The Node server only serves the two pages and passes the WebRTC offer and answer between them.
 - The QR code contains a one-time token that changes on every start.
 
@@ -39,7 +39,7 @@ The viewer opens at `http://localhost:8765/`. Then:
 
 1. Scan the QR code with the phone camera and open the link.
 2. Accept the certificate warning. In Safari: **Show Details** → **visit this website**.
-3. Tap **Share screen**.
+3. Optionally tick **Include microphone audio**, then tap **Share screen**. Safari asks for the microphone separately.
 
 <p align="center">
   <img src="docs/pairing.png" alt="The pairing page on the PC: a QR code with the line 'Scan to stream your phone'" width="70%">
@@ -47,9 +47,9 @@ The viewer opens at `http://localhost:8765/`. Then:
   <img src="docs/phone.png" alt="The page on the phone with a 'Share screen' button" width="21%">
 </p>
 
-On the PC you get **Fullscreen**, **Record** (saves a video file through the browser's download) and **Disconnect**.
+On the PC you get **Fullscreen**, **Record** (saves a video file through the browser's download) and **Disconnect**. If the phone sends audio, an **Unmute** button appears as well: the stream starts muted because browsers only autoplay silent video. Recordings include the audio either way.
 
-If screen sharing is not available on your phone, **Test with the camera instead** sends the camera picture. That tells you whether the connection itself works.
+If screen sharing is not available on your phone, **Test with the camera instead** sends the camera picture (with microphone audio if ticked). That tells you whether the connection itself works.
 
 ### Why the certificate warning?
 
@@ -77,7 +77,7 @@ If a firewall is running on the PC, `PHONE_PORT` (TCP) and the UDP ports WebRTC 
 
 ## Limitations
 
-- Video only, no audio.
+- Audio means the phone's microphone only. Safari does not let web pages capture the sound apps play, so system audio cannot be streamed.
 - One stream at a time. With several viewer tabs open, the most recently opened one gets the stream.
 - Apps that protect their content (some streaming and banking apps) show up black.
 - Same network only.
