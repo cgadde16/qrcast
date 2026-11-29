@@ -5,10 +5,10 @@ Stream your phone screen to your PC by scanning a QR code. Nothing to install on
 The PC shows a QR code. You scan it with the phone, tap **Share screen**, and the phone screen appears in a browser window on the PC, where you can watch it fullscreen or record it.
 
 <p align="center">
-  <img src="docs/pairing.png" alt="The pairing page on the PC: a QR code with the line 'Scan to stream your phone'" width="70%">
-  &nbsp;
-  <img src="docs/phone.png" alt="The page on the phone with a 'Share screen' button" width="21%">
+  <img src="docs/demo.gif" alt="Demo: the PC shows a QR code, the phone taps Share screen, and the phone screen appears on the PC" width="100%">
 </p>
+
+<p align="center"><em>Left: the page on the PC. Right: the phone.</em></p>
 
 ## How it works
 
@@ -42,6 +42,12 @@ The viewer opens at `http://localhost:8765/`. Then:
 1. Scan the QR code with the phone camera and open the link.
 2. Accept the certificate warning. In Safari: **Show Details** → **visit this website**.
 3. Tap **Share screen**.
+
+<p align="center">
+  <img src="docs/pairing.png" alt="The pairing page on the PC: a QR code with the line 'Scan to stream your phone'" width="70%">
+  &nbsp;
+  <img src="docs/phone.png" alt="The page on the phone with a 'Share screen' button" width="21%">
+</p>
 
 On the PC you get **Fullscreen**, **Record** (saves a video file through the browser's download) and **Disconnect**.
 
