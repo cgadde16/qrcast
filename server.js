@@ -2,8 +2,8 @@
 'use strict';
 
 // qrcast: the PC shows a QR code, the phone scans it and shares its
-// screen, the PC browser displays it. Video goes phone -> PC directly over
-// the LAN via WebRTC; this server only serves the two pages and passes the
+// screen or camera (optionally with microphone audio), the PC browser
+// displays it. Media goes phone -> PC directly over the LAN via WebRTC; this server only serves the two pages and passes the
 // WebRTC offer/answer between them.
 //
 //   viewer (PC):  http://localhost:8765        (bound to loopback only)
@@ -19,7 +19,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { execFileSync, spawn } = require('node:child_process');
+const net = require('node:net');
+const { spawn } = require('node:child_process');
 const QRCode = require('qrcode');
 
 const VIEWER_PORT = Number(process.env.VIEWER_PORT) || 8765;
@@ -37,23 +38,86 @@ function lanAddress() {
   throw new Error('No LAN IPv4 address found. Set HOST=<ip> to choose one.');
 }
 
+// Minimal DER encoding, just enough to build one self-signed X.509 certificate
+// without depending on openssl or an npm package.
+const der = {
+  len: (n) => {
+    if (n < 0x80) return Buffer.from([n]);
+    const bytes = [];
+    for (; n > 0; n >>= 8) bytes.unshift(n & 0xff);
+    return Buffer.from([0x80 | bytes.length, ...bytes]);
+  },
+  tlv: (tag, ...parts) => { const body = Buffer.concat(parts); return Buffer.concat([Buffer.from([tag]), der.len(body.length), body]); },
+  seq: (...parts) => der.tlv(0x30, ...parts),
+  oid: (dotted) => {
+    const [a, b, ...rest] = dotted.split('.').map(Number);
+    const bytes = [a * 40 + b];
+    for (let n of rest) {
+      const chunk = [n & 0x7f];
+      while ((n >>= 7) > 0) chunk.unshift(0x80 | (n & 0x7f));
+      bytes.push(...chunk);
+    }
+    return der.tlv(0x06, Buffer.from(bytes));
+  },
+  time: (d) => d.getUTCFullYear() < 2050
+    ? der.tlv(0x17, Buffer.from(d.toISOString().replace(/[-:T]|\.\d+/g, '').slice(2)))
+    : der.tlv(0x18, Buffer.from(d.toISOString().replace(/[-:T]|\.\d+/g, ''))),
+};
+
+function selfSignedCert(host) {
+  const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const ecdsaSha256 = der.seq(der.oid('1.2.840.10045.4.3.2'));
+  const name = der.seq(der.tlv(0x31, der.seq(der.oid('2.5.4.3'), der.tlv(0x0c, Buffer.from('qrcast')))));
+  const serial = crypto.randomBytes(16);
+  serial[0] = (serial[0] & 0x7f) | 0x40;  // positive, no leading zero byte
+  const now = new Date(Date.now() - 60_000);
+  const until = new Date(now.getTime() + 365 * 86_400_000);
+  const san = net.isIP(host)
+    ? der.tlv(0x87, net.isIPv6(host) ? ipv6Bytes(host) : Buffer.from(host.split('.').map(Number)))
+    : der.tlv(0x82, Buffer.from(host));
+  const ext = (oid, value) => der.seq(der.oid(oid), der.tlv(0x04, value));
+  const tbs = der.seq(
+    der.tlv(0xa0, der.tlv(0x02, Buffer.from([2]))),            // v3
+    der.tlv(0x02, serial),
+    ecdsaSha256,
+    name,                                                         // issuer
+    der.seq(der.time(now), der.time(until)),
+    name,                                                         // subject
+    publicKey.export({ type: 'spki', format: 'der' }),
+    der.tlv(0xa3, der.seq(
+      ext('2.5.29.17', der.seq(san)),                             // subjectAltName
+      ext('2.5.29.37', der.seq(der.oid('1.3.6.1.5.5.7.3.1'))),    // extendedKeyUsage: serverAuth
+    )),
+  );
+  const signature = crypto.sign('sha256', tbs, privateKey);       // DER-encoded ECDSA
+  const cert = der.seq(tbs, ecdsaSha256, der.tlv(0x03, Buffer.from([0]), signature));
+  return {
+    key: privateKey.export({ type: 'pkcs8', format: 'pem' }),
+    cert: `-----BEGIN CERTIFICATE-----\n${cert.toString('base64').match(/.{1,64}/g).join('\n')}\n-----END CERTIFICATE-----\n`,
+  };
+}
+
+function ipv6Bytes(addr) {
+  const [head, tail = ''] = addr.split('::');
+  const h = head ? head.split(':') : [], t = tail ? tail.split(':') : [];
+  const groups = addr.includes('::') ? [...h, ...Array(8 - h.length - t.length).fill('0'), ...t] : h;
+  return Buffer.from(groups.map((g) => g.padStart(4, '0')).join(''), 'hex');
+}
+
 // Self-signed certificate for the LAN address, regenerated when the address changes.
+// Kept in the user's config folder, since the install folder may not be writable.
 function certificate(ip) {
-  const dir = path.join(__dirname, 'cert');
+  const dir = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'qrcast', 'cert');
   const key = path.join(dir, 'key.pem');
   const cert = path.join(dir, 'cert.pem');
   const ipFile = path.join(dir, 'ip.txt');
   const current = fs.existsSync(ipFile) ? fs.readFileSync(ipFile, 'utf8').trim() : '';
   if (current !== ip || !fs.existsSync(key) || !fs.existsSync(cert)) {
-    fs.mkdirSync(dir, { recursive: true });
-    execFileSync('openssl', [
-      'req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1',
-      '-nodes', '-keyout', key, '-out', cert, '-days', '365',
-      '-subj', '/CN=qrcast',
-      '-addext', `subjectAltName=IP:${ip}`,
-      '-addext', 'extendedKeyUsage=serverAuth',
-    ], { stdio: 'ignore' });
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const made = selfSignedCert(ip);
+    fs.writeFileSync(key, made.key, { mode: 0o600 });
     fs.chmodSync(key, 0o600);
+    fs.writeFileSync(cert, made.cert);
     fs.writeFileSync(ipFile, ip + '\n');
   }
   return { key: fs.readFileSync(key), cert: fs.readFileSync(cert) };
@@ -202,7 +266,10 @@ phoneServer.listen(PHONE_PORT, '0.0.0.0', () => {
     console.log(`Phone  (scan the QR code): ${phoneUrl}\n`);
     console.log(await QRCode.toString(phoneUrl, { type: 'terminal', small: true }));
     if (!process.env.NO_OPEN) {
-      spawn('xdg-open', [viewerUrl], { stdio: 'ignore', detached: true })
+      const [cmd, args] = process.platform === 'darwin' ? ['open', [viewerUrl]]
+        : process.platform === 'win32' ? ['cmd', ['/c', 'start', '""', viewerUrl]]
+        : ['xdg-open', [viewerUrl]];
+      spawn(cmd, args, { stdio: 'ignore', detached: true, windowsHide: true })
         .on('error', () => {})
         .unref();
     }

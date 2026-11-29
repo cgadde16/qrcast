@@ -2,7 +2,7 @@
 
 Stream your iPhone screen or camera, with microphone audio, to your PC by scanning a QR code. Nothing to install on the phone.
 
-The PC shows a QR code. You scan it with the iPhone, tap **Share screen**, and the phone screen appears in a browser window on the PC, where you can watch it fullscreen or record it.
+The PC shows a QR code. You scan it with the iPhone, tap **Share screen** or **Use camera instead**, and the picture appears in a browser window on the PC, where you can watch it fullscreen or record it.
 
 <p align="center">
   <img src="docs/demo.gif" alt="Demo: the PC shows a QR code, the iPhone taps Share screen, and the PC then mirrors the phone as it goes to the home screen and back" width="100%">
@@ -22,11 +22,17 @@ The PC shows a QR code. You scan it with the iPhone, tap **Share screen**, and t
 
 ## Requirements
 
-- **PC:** Node.js 20 or newer, `openssl` on the PATH, a current browser. Developed on Linux.
-- **Phone:** a browser that offers screen capture to web pages (`getDisplayMedia`). This was built for and tested with Safari on an iPhone running iOS 27.2.1. Android browsers do not support screen capture at the time of writing; there the page says so and only the camera test works.
+- **PC:** Node.js 20 or newer and a current browser. Developed and tested on Linux; macOS and Windows should work but are untested.
+- **Phone:** a browser that offers screen capture to web pages (`getDisplayMedia`). This was built for and tested with Safari on an iPhone running iOS 27.2.1. Android browsers do not support screen capture at the time of writing; there the page says so and the camera still works.
 - Phone and PC in the same network, without client isolation (guest and many company Wi-Fi networks block device-to-device traffic).
 
 ## Usage
+
+```sh
+npx qrcast
+```
+
+Or install it once with `npm install -g qrcast` and run `qrcast`. To run it from a clone instead:
 
 ```sh
 git clone https://github.com/cgadde16/qrcast.git
@@ -39,21 +45,21 @@ The viewer opens at `http://localhost:8765/`. Then:
 
 1. Scan the QR code with the phone camera and open the link.
 2. Accept the certificate warning. In Safari: **Show Details** → **visit this website**.
-3. Optionally tick **Include microphone audio**, then tap **Share screen**. Safari asks for the microphone separately.
+3. Optionally tick **Include microphone audio**, then tap **Share screen**, or **Use camera instead** to stream the back camera. Safari asks for the microphone separately.
 
 <p align="center">
   <img src="docs/pairing.png" alt="The pairing page on the PC: a QR code with the line 'Scan to stream your phone'" width="70%">
   &nbsp;
-  <img src="docs/phone.png" alt="The page on the phone with a 'Share screen' button" width="21%">
+  <img src="docs/phone.png" alt="The page on the phone with an 'Include microphone audio' option, a 'Share screen' button and a 'Use camera instead' link" width="21%">
 </p>
 
 On the PC you get **Fullscreen**, **Record** (saves a video file through the browser's download) and **Disconnect**. If the phone sends audio, an **Unmute** button appears as well: the stream starts muted because browsers only autoplay silent video. Recordings include the audio either way.
 
-If screen sharing is not available on your phone, **Test with the camera instead** sends the camera picture (with microphone audio if ticked). That tells you whether the connection itself works.
+**Use camera instead** streams the phone's back camera, with microphone audio if ticked. It also works on phones whose browser can't share the screen.
 
 ### Why the certificate warning?
 
-Browsers only allow screen capture on HTTPS pages. qrcast therefore creates a self-signed certificate for the PC's LAN address on first start (in `cert/`, recreated when the address changes). The phone does not know this certificate, hence the warning.
+Browsers only allow screen capture on HTTPS pages. qrcast therefore creates a self-signed certificate for the PC's LAN address on first start, built in Node with no `openssl` needed. It is kept in `~/.config/qrcast/cert/` and recreated when the address changes. The phone does not know this certificate, hence the warning.
 
 ## Configuration
 
@@ -72,7 +78,7 @@ If a firewall is running on the PC, `PHONE_PORT` (TCP) and the UDP ports WebRTC 
 
 - The phone page and the pairing endpoint are only served with the token from the QR code.
 - The viewer page listens on `127.0.0.1` only, so the stream can only be received on the PC itself.
-- The private key in `cert/` stays on your machine and is excluded from git.
+- The private key in `~/.config/qrcast/cert/` stays on your machine.
 - This is meant for a network you trust. It is not hardened for use on the open internet.
 
 ## Limitations

@@ -53,20 +53,20 @@
 
 <main class="center">
   <h1><span class="dot" id="dot" hidden aria-hidden="true"></span><span id="headline">Ready to stream</span></h1>
-  <p id="status">Your screen goes straight to the PC over your Wi-Fi. Nothing is uploaded.</p>
+  <p id="status">Everything goes straight to the PC over your Wi-Fi. Nothing is uploaded.</p>
   <span id="timer" hidden>0:00</span>
 </main>
 
 <label id="microw"><input type="checkbox" id="mic"> Include microphone audio</label>
 <button id="screen" type="button">Share screen</button>
-<button id="camera" type="button">Test with the camera instead</button>
+<button id="camera" type="button">Use camera instead</button>
 <button id="stop" type="button" hidden>Stop sharing</button>
 <div class="spacer" id="spacer" hidden></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const token = location.pathname.split('/').pop();
-const READY = 'Your screen goes straight to the PC over your Wi-Fi. Nothing is uploaded.';
+const READY = 'Everything goes straight to the PC over your Wi-Fi. Nothing is uploaded.';
 let pc = null;
 let stream = null;
 let ticker = null;
@@ -152,7 +152,7 @@ async function start(kind) {
     conn.onconnectionstatechange = () => {
       if (conn !== pc) return;
       const s = conn.connectionState;
-      if (s === 'connected') { setPhase('live'); say('Your screen is showing on the PC.' + micNote); }
+      if (s === 'connected') { setPhase('live'); say((kind === 'screen' ? 'Your screen' : 'Your camera') + ' is showing on the PC.' + micNote); }
       else if (s === 'disconnected') say('Connection interrupted…');
       else if (s === 'failed') stop('Connection to the PC failed. Are both on the same Wi-Fi?');
     };
@@ -192,7 +192,7 @@ if (!navigator.mediaDevices) {
   say('This page is not running in a secure context, so the browser blocks capture. Open the https:// link from the QR code and accept the certificate.', 'error');
 } else if (!navigator.mediaDevices.getDisplayMedia) {
   $('screen').disabled = true;
-  say('This browser does not offer screen capture to web pages. The camera test still works.', 'error');
+  say('This browser does not offer screen capture to web pages. You can still use the camera.', 'error');
 }
 </script>
 </body>

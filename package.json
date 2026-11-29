@@ -1,8 +1,28 @@
 {
   "name": "qrcast",
   "version": "0.1.0",
-  "private": true,
-  "description": "Stream a phone screen to the PC: scan a QR code, share the screen, watch it in the browser.",
+  "description": "Stream your iPhone screen or camera, with microphone audio, to your PC by scanning a QR code. Nothing to install on the phone.",
+  "keywords": [
+    "screen-mirroring",
+    "screen-sharing",
+    "iphone",
+    "webrtc",
+    "qr-code",
+    "lan"
+  ],
+  "homepage": "https://github.com/cgadde16/qrcast#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cgadde16/qrcast.git"
+  },
+  "bugs": "https://github.com/cgadde16/qrcast/issues",
+  "bin": {
+    "qrcast": "server.js"
+  },
+  "files": [
+    "server.js",
+    "public/"
+  ],
   "scripts": {
     "start": "node server.js"
   },
