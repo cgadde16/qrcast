@@ -1,5 +1,5 @@
 {
-  "name": "phone-stream",
+  "name": "qrcast",
   "version": "0.1.0",
   "private": true,
   "description": "Stream a phone screen to the PC: scan a QR code, share the screen, watch it in the browser.",

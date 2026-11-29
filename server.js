@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-// phone-stream: the PC shows a QR code, the phone scans it and shares its
+// qrcast: the PC shows a QR code, the phone scans it and shares its
 // screen, the PC browser displays it. Video goes phone -> PC directly over
 // the LAN via WebRTC; this server only serves the two pages and passes the
 // WebRTC offer/answer between them.
@@ -49,7 +49,7 @@ function certificate(ip) {
     execFileSync('openssl', [
       'req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1',
       '-nodes', '-keyout', key, '-out', cert, '-days', '365',
-      '-subj', '/CN=phone-stream',
+      '-subj', '/CN=qrcast',
       '-addext', `subjectAltName=IP:${ip}`,
       '-addext', 'extendedKeyUsage=serverAuth',
     ], { stdio: 'ignore' });

@@ -1,4 +1,4 @@
-# phone-stream
+# QRcast
 
 Stream your phone screen to your PC by scanning a QR code. Nothing to install on the phone.
 
@@ -7,7 +7,7 @@ The PC shows a QR code. You scan it with the phone, tap **Share screen**, and th
 ## How it works
 
 ```
- phone browser ── HTTPS: page + pairing ──▶ phone-stream (Node, on the PC)
+ phone browser ── HTTPS: page + pairing ──▶ qrcast (Node, on the PC)
        │                                            │
        └────────── WebRTC video, direct over the LAN ──────▶ viewer page (PC browser)
 ```
@@ -26,7 +26,7 @@ The PC shows a QR code. You scan it with the phone, tap **Share screen**, and th
 
 ```sh
 git clone <repository-url>
-cd phone-stream
+cd qrcast
 npm install
 npm start
 ```
@@ -43,7 +43,7 @@ If screen sharing is not available on your phone, **Test with the camera instead
 
 ### Why the certificate warning?
 
-Browsers only allow screen capture on HTTPS pages. phone-stream therefore creates a self-signed certificate for the PC's LAN address on first start (in `cert/`, recreated when the address changes). The phone does not know this certificate, hence the warning.
+Browsers only allow screen capture on HTTPS pages. qrcast therefore creates a self-signed certificate for the PC's LAN address on first start (in `cert/`, recreated when the address changes). The phone does not know this certificate, hence the warning.
 
 ## Configuration
 

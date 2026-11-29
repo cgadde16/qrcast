@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Phone Stream</title>
+<title>QRcast</title>
 <style>
   :root {
     color-scheme: dark;
@@ -70,7 +70,7 @@
   <header>
     <span class="brand">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="6" height="14" rx="1.5"/><path d="M12 12h3"/><rect x="15" y="6" width="7" height="9" rx="1"/><path d="M17 19h3"/></svg>
-      Phone Stream
+      QRcast
     </span>
     <span class="pill"><span class="dot" aria-hidden="true"></span><span id="status">Waiting for the phone…</span></span>
   </header>
@@ -203,7 +203,7 @@ events.addEventListener('offer', async (e) => {
     if (conn === pc) { pc = null; conn.close(); show(false, 'Could not connect: ' + err.message); }
   }
 });
-events.onerror = () => { $('status').textContent = 'Server not reachable. Is phone-stream still running?'; };
+events.onerror = () => { $('status').textContent = 'Server not reachable. Is qrcast still running?'; };
 events.onopen = () => { if (!pc) $('status').textContent = 'Waiting for the phone…'; };
 
 function showSize() {
