@@ -29,10 +29,10 @@ The PC shows a QR code. You scan it with the iPhone, tap **Share screen** or **U
 ## Usage
 
 ```sh
-npx qrcast
+npx @cgadde16/qrcast
 ```
 
-Or install it once with `npm install -g qrcast` and run `qrcast`. To run it from a clone instead:
+Or install it once with `npm install -g @cgadde16/qrcast` and run `qrcast`. To run it from a clone instead:
 
 ```sh
 git clone https://github.com/cgadde16/qrcast.git

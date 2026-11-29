@@ -1,5 +1,5 @@
 {
-  "name": "qrcast",
+  "name": "@cgadde16/qrcast",
   "version": "0.1.0",
   "description": "Stream your iPhone screen or camera, with microphone audio, to your PC by scanning a QR code. Nothing to install on the phone.",
   "keywords": [
