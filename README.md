@@ -1,11 +1,11 @@
 # QRcast
 
-Stream your phone screen to your PC by scanning a QR code. Nothing to install on the phone.
+Stream your iPhone screen to your PC by scanning a QR code. Nothing to install on the phone.
 
-The PC shows a QR code. You scan it with the phone, tap **Share screen**, and the phone screen appears in a browser window on the PC, where you can watch it fullscreen or record it.
+The PC shows a QR code. You scan it with the iPhone, tap **Share screen**, and the phone screen appears in a browser window on the PC, where you can watch it fullscreen or record it.
 
 <p align="center">
-  <img src="docs/demo.gif" alt="Demo: the PC shows a QR code, the phone taps Share screen, the phone screen appears on the PC and follows along when the phone goes to its home screen" width="100%">
+  <img src="docs/demo.gif" alt="Demo: the PC shows a QR code, the iPhone taps Share screen, and the PC then mirrors the phone as it goes to the home screen and back" width="100%">
 </p>
 
 ## How it works

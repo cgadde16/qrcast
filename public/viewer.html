@@ -231,7 +231,9 @@ $('rec').onclick = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     const ext = recorder.mimeType.includes('mp4') ? 'mp4' : 'webm';
-    a.download = 'phone-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.' + ext;
+    const now = new Date();
+    const local = new Date(now - now.getTimezoneOffset() * 60_000);   // file name in local time, not UTC
+    a.download = 'phone-' + local.toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.' + ext;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
   };
