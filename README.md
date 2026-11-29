@@ -31,7 +31,7 @@ The PC shows a QR code. You scan it with the phone, tap **Share screen**, and th
 ## Usage
 
 ```sh
-git clone <repository-url>
+git clone https://github.com/cgadde16/qrcast.git
 cd qrcast
 npm install
 npm start
