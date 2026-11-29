@@ -1,0 +1,16 @@
+{
+  "name": "phone-stream",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Stream a phone screen to the PC: scan a QR code, share the screen, watch it in the browser.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  }
+}

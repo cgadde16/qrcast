@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phone Stream</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0d1014; --surface: #151a21; --line: #232b36;
+    --text: #e6eaf0; --muted: #8d98a7; --accent: #3ddc97; --danger: #ff6b6b;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 16px/1.5 var(--sans); }
+  [hidden] { display: none !important; }
+
+  /* ---- pairing screen ---- */
+  #pair { min-height: 100%; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 12px; padding: 20px 32px; border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: .01em; }
+  .brand svg { color: var(--accent); }
+  .pill { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; font: 13px/1.4 var(--mono); color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: blink 1.6s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+
+  .wrap { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 56px 80px; padding: 48px 32px; max-width: 1100px; margin: 0 auto; width: 100%; }
+  .intro { flex: 1 1 380px; max-width: 480px; }
+  .eyebrow { font: 13px/1 var(--mono); color: var(--accent); letter-spacing: .08em; text-transform: uppercase; margin: 0 0 16px; }
+  h1 { font-size: clamp(30px, 4vw, 44px); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 32px; }
+  ol { list-style: none; margin: 0 0 32px; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+  li { display: flex; gap: 16px; align-items: baseline; color: var(--muted); }
+  li b { color: var(--text); font-weight: 600; }
+  .n { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; font: 13px/1 var(--mono); color: var(--accent); }
+  .url { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+  .url code { flex: 1; min-width: 0; font: 12.5px/1.4 var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+  .url button { flex: none; }
+
+  .qr { flex: 0 1 340px; position: relative; padding: 22px; }
+  .qr img { display: block; width: 100%; aspect-ratio: 1; background: #fff; border-radius: 14px; padding: 6px; }
+  .qr::before, .qr::after { content: ""; position: absolute; width: 36px; height: 36px; border: 2px solid var(--accent); }
+  .qr::before { top: 0; left: 0; border-right: 0; border-bottom: 0; border-radius: 10px 0 0 0; }
+  .qr::after { bottom: 0; right: 0; border-left: 0; border-top: 0; border-radius: 0 0 10px 0; }
+
+  button { font: 14px/1 var(--sans); color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 9px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---- stream screen ---- */
+  #stage { position: relative; height: 100%; background: #000; overflow: hidden; }
+  #stage.idle { cursor: none; }
+  video { width: 100%; height: 100%; object-fit: contain; display: block; }
+  #bar { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 8px; background: rgba(21, 26, 33, .92); border: 1px solid var(--line); border-radius: 14px; transition: opacity .25s, transform .25s; max-width: calc(100% - 32px); flex-wrap: wrap; justify-content: center; }
+  #stage.idle #bar:not(:hover):not(:focus-within) { opacity: 0; transform: translate(-50%, 8px); pointer-events: none; }
+  #bar button { border-color: transparent; }
+  #bar button:hover { background: #232b36; }
+  #bar button.on { color: var(--danger); }
+  #bar button.end:hover { color: var(--danger); }
+  #stat { font: 12.5px/1 var(--mono); color: var(--muted); padding: 0 10px; white-space: nowrap; }
+  .sep { width: 1px; height: 20px; background: var(--line); }
+  #recbadge { position: absolute; top: 20px; left: 20px; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(13, 16, 20, .85); font: 13px/1 var(--mono); color: #fff; }
+  #recbadge .dot { background: var(--danger); }
+</style>
+</head>
+<body>
+<main id="pair">
+  <header>
+    <span class="brand">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="6" height="14" rx="1.5"/><path d="M12 12h3"/><rect x="15" y="6" width="7" height="9" rx="1"/><path d="M17 19h3"/></svg>
+      Phone Stream
+    </span>
+    <span class="pill"><span class="dot" aria-hidden="true"></span><span id="status">Waiting for the phone…</span></span>
+  </header>
+
+  <div class="wrap">
+    <section class="intro">
+      <p class="eyebrow">Phone → PC</p>
+      <h1>Scan the code to stream your phone screen.</h1>
+      <ol>
+        <li><span class="n">1</span><span><b>Scan</b> the code with the phone camera and open the link.</span></li>
+        <li><span class="n">2</span><span><b>Accept</b> the certificate warning. Only needed the first time.</span></li>
+        <li><span class="n">3</span><span>Tap <b>Share screen</b>. The picture appears here.</span></li>
+      </ol>
+      <div class="url">
+        <code id="url">…</code>
+        <button id="copy" type="button">Copy link</button>
+      </div>
+    </section>
+    <div class="qr"><img id="qr" src="/qr.svg" alt="QR code that opens the streaming page on the phone"></div>
+  </div>
+</main>
+
+<div id="stage" hidden>
+  <video id="video" autoplay playsinline muted></video>
+  <span id="recbadge" hidden><span class="dot" aria-hidden="true"></span><span id="rectime">0:00</span></span>
+  <div id="bar">
+    <button id="fs" type="button">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      <span id="fslabel">Fullscreen</span>
+    </button>
+    <button id="rec" type="button">
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg>
+      <span id="reclabel">Record</span>
+    </button>
+    <span class="sep" aria-hidden="true"></span>
+    <span id="stat"></span>
+    <span class="sep" aria-hidden="true"></span>
+    <button id="end" class="end" type="button">Disconnect</button>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const video = $('video');
+const stage = $('stage');
+let pc = null;
+let recorder = null;
+let recTimer = null;
+let idleTimer = null;
+
+fetch('/info').then((r) => r.json()).then((i) => { $('url').textContent = i.url; });
+
+$('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($('url').textContent);
+    $('copy').textContent = 'Copied';
+  } catch (_) {
+    $('copy').textContent = 'Copy failed';
+  }
+  setTimeout(() => { $('copy').textContent = 'Copy link'; }, 1500);
+};
+
+function show(streaming, message) {
+  $('pair').hidden = streaming;
+  stage.hidden = !streaming;
+  if (message) $('status').textContent = message;
+  if (streaming) {
+    wake();
+  } else {
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+    if (document.fullscreenElement) document.exitFullscreen();
+    video.srcObject = null;
+    $('stat').textContent = '';
+  }
+}
+
+// The toolbar fades out while the mouse rests, so it does not cover the picture.
+function wake() {
+  stage.classList.remove('idle');
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => stage.classList.add('idle'), 2500);
+}
+stage.addEventListener('mousemove', wake);
+stage.addEventListener('pointerdown', wake);
+
+function iceDone(conn) {
+  return new Promise((resolve) => {
+    if (conn.iceGatheringState === 'complete') return resolve();
+    const timer = setTimeout(resolve, 2000);
+    conn.addEventListener('icegatheringstatechange', () => {
+      if (conn.iceGatheringState === 'complete') { clearTimeout(timer); resolve(); }
+    });
+  });
+}
+
+const events = new EventSource('/events');
+events.addEventListener('offer', async (e) => {
+  const { id, sdp } = JSON.parse(e.data);
+  if (pc) pc.close();
+  const conn = pc = new RTCPeerConnection();
+
+  conn.ontrack = (ev) => {
+    video.srcObject = ev.streams[0] || new MediaStream([ev.track]);
+    show(true);
+  };
+  // The phone opens a data channel; it closes as soon as the phone stops sharing.
+  conn.ondatachannel = (ev) => {
+    ev.channel.onclose = () => { if (conn === pc) show(false, 'The phone stopped sharing. Scan again to restart.'); };
+  };
+  conn.onconnectionstatechange = () => {
+    if (conn !== pc) return;
+    const s = conn.connectionState;
+    if (s === 'disconnected') $('stat').textContent = 'reconnecting…';
+    else if (s === 'connected') showSize();
+    else if (s === 'failed' || s === 'closed') show(false, 'Connection lost. Scan again to restart.');
+  };
+
+  try {
+    await conn.setRemoteDescription({ type: 'offer', sdp });
+    await conn.setLocalDescription(await conn.createAnswer());
+    await iceDone(conn);
+    const res = await fetch('/answer', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id, sdp: conn.localDescription.sdp }),
+    });
+    if (!res.ok) throw new Error('the phone gave up waiting');
+    $('status').textContent = 'Phone found, connecting…';
+  } catch (err) {
+    if (conn === pc) { pc = null; conn.close(); show(false, 'Could not connect: ' + err.message); }
+  }
+});
+events.onerror = () => { $('status').textContent = 'Server not reachable. Is phone-stream still running?'; };
+events.onopen = () => { if (!pc) $('status').textContent = 'Waiting for the phone…'; };
+
+function showSize() {
+  if (video.videoWidth) $('stat').textContent = video.videoWidth + ' × ' + video.videoHeight;
+}
+video.addEventListener('resize', showSize);
+
+$('fs').onclick = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else stage.requestFullscreen();
+};
+document.addEventListener('fullscreenchange', () => {
+  $('fslabel').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+});
+
+$('end').onclick = () => {
+  const conn = pc;
+  pc = null;
+  if (conn) conn.close();
+  show(false, 'Disconnected. Scan again to restart.');
+};
+
+const clock = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+
+$('rec').onclick = () => {
+  if (recorder && recorder.state !== 'inactive') { recorder.stop(); return; }
+  const chunks = [];
+  const started = Date.now();
+  recorder = new MediaRecorder(video.srcObject);
+  recorder.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
+  recorder.onstop = () => {
+    clearInterval(recTimer);
+    $('recbadge').hidden = true;
+    $('rec').classList.remove('on');
+    $('reclabel').textContent = 'Record';
+    if (!chunks.length) return;
+    const blob = new Blob(chunks, { type: recorder.mimeType });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const ext = recorder.mimeType.includes('mp4') ? 'mp4' : 'webm';
+    a.download = 'phone-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.' + ext;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  };
+  recorder.start(1000);
+  $('rectime').textContent = '0:00';
+  $('recbadge').hidden = false;
+  recTimer = setInterval(() => { $('rectime').textContent = clock(Math.floor((Date.now() - started) / 1000)); }, 500);
+  $('rec').classList.add('on');
+  $('reclabel').textContent = 'Stop recording';
+};
+</script>
+</body>
+</html>
