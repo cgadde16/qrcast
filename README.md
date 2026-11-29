@@ -1,5 +1,7 @@
 # QRcast
 
+[![npm](https://img.shields.io/npm/v/@cgadde16/qrcast)](https://www.npmjs.com/package/@cgadde16/qrcast)
+
 Stream your iPhone screen or camera, with microphone audio, to your PC by scanning a QR code. Nothing to install on the phone.
 
 The PC shows a QR code. You scan it with the iPhone, tap **Share screen** or **Use camera instead**, and the picture appears in a browser window on the PC, where you can watch it fullscreen or record it.
