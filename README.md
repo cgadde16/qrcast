@@ -4,6 +4,12 @@ Stream your phone screen to your PC by scanning a QR code. Nothing to install on
 
 The PC shows a QR code. You scan it with the phone, tap **Share screen**, and the phone screen appears in a browser window on the PC, where you can watch it fullscreen or record it.
 
+<p align="center">
+  <img src="docs/pairing.png" alt="The pairing page on the PC: a QR code with the line 'Scan to stream your phone'" width="70%">
+  &nbsp;
+  <img src="docs/phone.png" alt="The page on the phone with a 'Share screen' button" width="21%">
+</p>
+
 ## How it works
 
 ```
@@ -19,7 +25,7 @@ The PC shows a QR code. You scan it with the phone, tap **Share screen**, and th
 ## Requirements
 
 - **PC:** Node.js 20 or newer, `openssl` on the PATH, a current browser. Developed on Linux.
-- **Phone:** a browser that offers screen capture to web pages (`getDisplayMedia`). This was built for and tested with Safari on an iPhone. Android browsers do not support screen capture at the time of writing; there the page says so and only the camera test works.
+- **Phone:** a browser that offers screen capture to web pages (`getDisplayMedia`). This was built for and tested with Safari on an iPhone running iOS 27.2.1. Android browsers do not support screen capture at the time of writing; there the page says so and only the camera test works.
 - Phone and PC in the same network, without client isolation (guest and many company Wi-Fi networks block device-to-device traffic).
 
 ## Usage
