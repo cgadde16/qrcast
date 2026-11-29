@@ -75,3 +75,5 @@ If a firewall is running on the PC, `PHONE_PORT` (TCP) and the UDP ports WebRTC 
 ## License
 
 [MIT](LICENSE)
+
+The bundled Geist and Geist Mono fonts in `public/fonts/` are licensed under the SIL Open Font License 1.1, see `public/fonts/LICENSE-Geist.txt`. They are served locally so that the pages load nothing from the internet.

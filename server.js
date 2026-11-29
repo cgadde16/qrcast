@@ -69,6 +69,16 @@ const pending = new Map();   // offer id -> { resolve, timer }
 
 const page = (name) => fs.readFileSync(path.join(__dirname, 'public', name));
 
+// The fonts are bundled so that neither page has to load anything from the internet.
+const FONTS = new Set(['/fonts/geist.woff2', '/fonts/geist-mono.woff2']);
+
+function serveFont(req, res) {
+  if (req.method !== 'GET' || !FONTS.has(req.url)) return false;
+  res.writeHead(200, { 'content-type': 'font/woff2', 'cache-control': 'max-age=86400' });
+  res.end(page(req.url.slice(1)));
+  return true;
+}
+
 function send(res, status, body, type = 'text/plain; charset=utf-8') {
   res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' });
   res.end(body);
@@ -105,6 +115,7 @@ const viewerServer = http.createServer(async (req, res) => {
     if (req.method === 'GET' && req.url === '/') {
       return send(res, 200, page('viewer.html'), 'text/html; charset=utf-8');
     }
+    if (serveFont(req, res)) return;
     if (req.method === 'GET' && req.url === '/qr.svg') {
       const svg = await QRCode.toString(phoneUrl, { type: 'svg', margin: 2, errorCorrectionLevel: 'M' });
       return send(res, 200, svg, 'image/svg+xml');
@@ -143,6 +154,7 @@ const viewerServer = http.createServer(async (req, res) => {
 
 const phoneServer = https.createServer(certificate(ip), async (req, res) => {
   try {
+    if (serveFont(req, res)) return;
     const [, kind, tok] = req.url.split('?')[0].split('/');
     if (kind !== 's' && kind !== 'offer') return send(res, 404, 'not found');
     if (tok !== token) return send(res, 403, 'This QR code is no longer valid. Scan the current one.');

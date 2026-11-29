@@ -3,75 +3,67 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d1014">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0c0d" media="(prefers-color-scheme: dark)">
 <title>QRcast</title>
 <style>
+  @font-face { font-family: "Geist"; src: url("/fonts/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  @font-face { font-family: "Geist Mono"; src: url("/fonts/geist-mono.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
   :root {
-    color-scheme: dark;
-    --bg: #0d1014; --surface: #151a21; --line: #232b36;
-    --text: #e6eaf0; --muted: #8d98a7; --accent: #3ddc97; --danger: #ff6b6b;
-    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    color-scheme: light dark;
+    --bg: #ffffff; --text: #111111; --soft: #6b6b6b; --line: #b9b9b6; --ok: #18a058; --bad: #c62828;
+    --sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0c0c0d; --text: #f2f2f2; --soft: #a3a3a3; --line: #6a6a6c; --ok: #34c77b; --bad: #ff7b72; }
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   [hidden] { display: none !important; }
   body {
-    background: var(--bg); color: var(--text); font: 17px/1.5 var(--sans);
+    background: var(--bg); color: var(--text); font: 16px/1.5 var(--sans); letter-spacing: -0.005em;
     min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
-    padding: calc(20px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));
+    padding: calc(26px + env(safe-area-inset-top)) calc(28px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(28px + env(safe-area-inset-left));
     max-width: 480px; margin: 0 auto;
   }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; }
-  .brand svg { color: var(--accent); }
+  .mark { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
+  .center { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 32px 0; }
+  h1 { display: flex; align-items: center; gap: 12px; font-size: 32px; font-weight: 500; letter-spacing: -0.025em; line-height: 1.15; margin: 0 0 10px; }
+  .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); }
+  #status { margin: 0; color: var(--soft); overflow-wrap: anywhere; }
+  #status.error { color: var(--bad); }
+  #timer { margin-top: 14px; font: 14px/1 var(--mono); letter-spacing: 0; color: var(--soft); }
 
-  .state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; padding: 32px 0; }
-  .ring { width: 132px; height: 132px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; color: var(--muted); margin-bottom: 16px; position: relative; }
-  body.live .ring { border-color: var(--accent); color: var(--accent); }
-  body.live .ring::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--accent); animation: pulse 2s ease-out infinite; }
-  @keyframes pulse { to { transform: scale(1.45); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { body.live .ring::after { animation: none; opacity: 0; } }
-  h1 { font-size: 28px; line-height: 1.15; letter-spacing: -.02em; margin: 0; }
-  #timer { font: 15px/1 var(--mono); color: var(--accent); }
-  #status { margin: 0; color: var(--muted); max-width: 30ch; overflow-wrap: anywhere; }
-  #status.error { color: var(--danger); }
-
-  .actions { display: flex; flex-direction: column; gap: 10px; }
-  button { font: inherit; width: 100%; min-height: 56px; border-radius: 14px; padding: 14px; border: 1px solid transparent; cursor: pointer; }
+  button { font: inherit; font-size: 17px; font-weight: 500; width: 100%; height: 56px; border-radius: 14px; cursor: pointer; }
   button:disabled { opacity: .35; }
-  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  #screen { background: var(--accent); color: #06130d; font-weight: 700; }
-  #camera { background: transparent; color: var(--muted); border-color: var(--line); font-size: 15px; min-height: 48px; }
-  #stop { background: transparent; color: var(--danger); border-color: var(--danger); font-weight: 600; }
-  .note { margin: 6px 0 0; text-align: center; font-size: 13px; color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+  #screen { background: var(--text); color: var(--bg); border: 0; }
+  #stop { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  #camera { background: none; border: 0; height: 48px; font-size: 15px; font-weight: 400; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
+  .spacer { height: 48px; }
 </style>
 </head>
 <body>
-<div class="brand">
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="6" height="14" rx="1.5"/><path d="M12 12h3"/><rect x="15" y="6" width="7" height="9" rx="1"/><path d="M17 19h3"/></svg>
-  QRcast
-</div>
+<span class="mark">QRcast</span>
 
-<main class="state">
-  <div class="ring" aria-hidden="true">
-    <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg>
-  </div>
-  <h1 id="headline">Ready to stream</h1>
+<main class="center">
+  <h1><span class="dot" id="dot" hidden aria-hidden="true"></span><span id="headline">Ready to stream</span></h1>
+  <p id="status">Your screen goes straight to the PC over your Wi-Fi. Nothing is uploaded.</p>
   <span id="timer" hidden>0:00</span>
-  <p id="status">Your screen goes straight to the PC over your Wi-Fi.</p>
 </main>
 
-<div class="actions">
-  <button id="screen" type="button">Share screen</button>
-  <button id="camera" type="button">Test with the camera instead</button>
-  <button id="stop" type="button" hidden>Stop sharing</button>
-  <p class="note">Nothing is uploaded to the internet.</p>
-</div>
+<button id="screen" type="button">Share screen</button>
+<button id="camera" type="button">Test with the camera instead</button>
+<button id="stop" type="button" hidden>Stop sharing</button>
+<div class="spacer" id="spacer" hidden></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const token = location.pathname.split('/').pop();
-const READY = 'Your screen goes straight to the PC over your Wi-Fi.';
+const READY = 'Your screen goes straight to the PC over your Wi-Fi. Nothing is uploaded.';
 let pc = null;
 let stream = null;
 let ticker = null;
@@ -89,7 +81,8 @@ function setPhase(phase) {
   $('screen').hidden = running;
   $('camera').hidden = running;
   $('stop').hidden = !running;
-  document.body.classList.toggle('live', phase === 'live');
+  $('spacer').hidden = !running;
+  $('dot').hidden = phase !== 'live';
   $('headline').textContent = phase === 'live' ? 'Streaming' : phase === 'connecting' ? 'Connecting…' : 'Ready to stream';
   clearInterval(ticker);
   $('timer').hidden = phase !== 'live';

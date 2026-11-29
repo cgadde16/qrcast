@@ -3,93 +3,75 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>QRcast</title>
 <style>
+  @font-face { font-family: "Geist"; src: url("/fonts/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  @font-face { font-family: "Geist Mono"; src: url("/fonts/geist-mono.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
   :root {
-    color-scheme: dark;
-    --bg: #0d1014; --surface: #151a21; --line: #232b36;
-    --text: #e6eaf0; --muted: #8d98a7; --accent: #3ddc97; --danger: #ff6b6b;
-    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    color-scheme: light dark;
+    --bg: #ffffff; --text: #111111; --soft: #6b6b6b; --ok: #18a058; --bad: #c62828;
+    --sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0c0c0d; --text: #f2f2f2; --soft: #a3a3a3; --ok: #34c77b; --bad: #ff7b72; }
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
-  body { background: var(--bg); color: var(--text); font: 16px/1.5 var(--sans); }
+  body { background: var(--bg); color: var(--text); font: 16px/1.5 var(--sans); letter-spacing: -0.005em; }
   [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; border-radius: 4px; }
 
   /* ---- pairing screen ---- */
   #pair { min-height: 100%; display: flex; flex-direction: column; }
-  header { display: flex; align-items: center; gap: 12px; padding: 20px 32px; border-bottom: 1px solid var(--line); }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: .01em; }
-  .brand svg { color: var(--accent); }
-  .pill { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; font: 13px/1.4 var(--mono); color: var(--muted); }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: blink 1.6s ease-in-out infinite; }
-  @keyframes blink { 50% { opacity: .25; } }
-  @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+  .top, .foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 26px 36px; flex-wrap: wrap; }
+  .mark { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
+  .state { display: flex; align-items: center; gap: 9px; font-size: 14px; color: var(--soft); }
+  .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+  .state.off .dot { background: var(--bad); }
+  .mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+  #qr { width: min(316px, 70vw); aspect-ratio: 1; background: #fff; padding: 8px; border-radius: 16px; margin-bottom: 36px; }
+  h1 { font-size: 30px; font-weight: 500; letter-spacing: -0.025em; line-height: 1.15; margin: 0 0 10px; }
+  .mid p { margin: 0; color: var(--soft); }
+  .foot { font-size: 14px; color: var(--soft); }
+  #copy { font: 13px/1.4 var(--mono); letter-spacing: 0; color: var(--soft); text-align: left; overflow-wrap: anywhere; }
+  #copy:hover { color: var(--text); }
 
-  .wrap { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 56px 80px; padding: 48px 32px; max-width: 1100px; margin: 0 auto; width: 100%; }
-  .intro { flex: 1 1 380px; max-width: 480px; }
-  .eyebrow { font: 13px/1 var(--mono); color: var(--accent); letter-spacing: .08em; text-transform: uppercase; margin: 0 0 16px; }
-  h1 { font-size: clamp(30px, 4vw, 44px); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 32px; }
-  ol { list-style: none; margin: 0 0 32px; padding: 0; display: flex; flex-direction: column; gap: 18px; }
-  li { display: flex; gap: 16px; align-items: baseline; color: var(--muted); }
-  li b { color: var(--text); font-weight: 600; }
-  .n { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; font: 13px/1 var(--mono); color: var(--accent); }
-  .url { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
-  .url code { flex: 1; min-width: 0; font: 12.5px/1.4 var(--mono); color: var(--muted); overflow-wrap: anywhere; }
-  .url button { flex: none; }
-
-  .qr { flex: 0 1 340px; position: relative; padding: 22px; }
-  .qr img { display: block; width: 100%; aspect-ratio: 1; background: #fff; border-radius: 14px; padding: 6px; }
-  .qr::before, .qr::after { content: ""; position: absolute; width: 36px; height: 36px; border: 2px solid var(--accent); }
-  .qr::before { top: 0; left: 0; border-right: 0; border-bottom: 0; border-radius: 10px 0 0 0; }
-  .qr::after { bottom: 0; right: 0; border-left: 0; border-top: 0; border-radius: 0 0 10px 0; }
-
-  button { font: 14px/1 var(--sans); color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 9px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
-  button:hover { border-color: var(--muted); }
-  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-  /* ---- stream screen ---- */
-  #stage { position: relative; height: 100%; background: #000; overflow: hidden; }
+  /* ---- stream screen (always dark, it frames a video) ---- */
+  #stage { position: relative; height: 100%; background: #000; color: #f2f2f2; overflow: hidden; }
   #stage.idle { cursor: none; }
   video { width: 100%; height: 100%; object-fit: contain; display: block; }
-  #bar { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 8px; background: rgba(21, 26, 33, .92); border: 1px solid var(--line); border-radius: 14px; transition: opacity .25s, transform .25s; max-width: calc(100% - 32px); flex-wrap: wrap; justify-content: center; }
+  #bar { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 6px; background: rgba(22, 22, 23, .92); border: 1px solid rgba(255, 255, 255, .14); border-radius: 14px; transition: opacity .25s, transform .25s; max-width: calc(100% - 32px); flex-wrap: wrap; justify-content: center; }
   #stage.idle #bar:not(:hover):not(:focus-within) { opacity: 0; transform: translate(-50%, 8px); pointer-events: none; }
-  #bar button { border-color: transparent; }
-  #bar button:hover { background: #232b36; }
-  #bar button.on { color: var(--danger); }
-  #bar button.end:hover { color: var(--danger); }
-  #stat { font: 12.5px/1 var(--mono); color: var(--muted); padding: 0 10px; white-space: nowrap; }
-  .sep { width: 1px; height: 20px; background: var(--line); }
-  #recbadge { position: absolute; top: 20px; left: 20px; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(13, 16, 20, .85); font: 13px/1 var(--mono); color: #fff; }
-  #recbadge .dot { background: var(--danger); }
+  #bar button { font-size: 14px; padding: 9px 14px; border-radius: 9px; display: inline-flex; align-items: center; gap: 8px; }
+  #bar button:hover { background: rgba(255, 255, 255, .1); }
+  #bar button:focus-visible { outline-color: #fff; outline-offset: 0; }
+  #bar button.on { color: #ff7b72; }
+  #stat { font: 12.5px/1 var(--mono); letter-spacing: 0; color: #a3a3a3; padding: 0 12px; white-space: nowrap; }
+  .sep { width: 1px; height: 18px; background: rgba(255, 255, 255, .14); }
+  #recbadge { position: absolute; top: 20px; left: 20px; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(22, 22, 23, .88); font: 13px/1 var(--mono); letter-spacing: 0; }
+  #recbadge .dot { background: #ff5247; }
 </style>
 </head>
 <body>
 <main id="pair">
-  <header>
-    <span class="brand">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="6" height="14" rx="1.5"/><path d="M12 12h3"/><rect x="15" y="6" width="7" height="9" rx="1"/><path d="M17 19h3"/></svg>
-      QRcast
-    </span>
-    <span class="pill"><span class="dot" aria-hidden="true"></span><span id="status">Waiting for the phone…</span></span>
-  </header>
+  <div class="top">
+    <span class="mark">QRcast</span>
+    <span class="state" id="state"><span class="dot" aria-hidden="true"></span><span id="status">Waiting for phone</span></span>
+  </div>
 
-  <div class="wrap">
-    <section class="intro">
-      <p class="eyebrow">Phone → PC</p>
-      <h1>Scan the code to stream your phone screen.</h1>
-      <ol>
-        <li><span class="n">1</span><span><b>Scan</b> the code with the phone camera and open the link.</span></li>
-        <li><span class="n">2</span><span><b>Accept</b> the certificate warning. Only needed the first time.</span></li>
-        <li><span class="n">3</span><span>Tap <b>Share screen</b>. The picture appears here.</span></li>
-      </ol>
-      <div class="url">
-        <code id="url">…</code>
-        <button id="copy" type="button">Copy link</button>
-      </div>
-    </section>
-    <div class="qr"><img id="qr" src="/qr.svg" alt="QR code that opens the streaming page on the phone"></div>
+  <div class="mid">
+    <img id="qr" src="/qr.svg" alt="QR code that opens the streaming page on the phone">
+    <h1>Scan to stream your phone</h1>
+    <p>Open the link, accept the certificate once, then tap Share screen.</p>
+  </div>
+
+  <div class="foot">
+    <button id="copy" type="button" title="Copy link"><span id="url">…</span></button>
+    <span id="hint">Same Wi-Fi only</span>
   </div>
 </main>
 
@@ -102,13 +84,13 @@
       <span id="fslabel">Fullscreen</span>
     </button>
     <button id="rec" type="button">
-      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg>
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="currentColor"/></svg>
       <span id="reclabel">Record</span>
     </button>
     <span class="sep" aria-hidden="true"></span>
     <span id="stat"></span>
     <span class="sep" aria-hidden="true"></span>
-    <button id="end" class="end" type="button">Disconnect</button>
+    <button id="end" type="button">Disconnect</button>
   </div>
 </div>
 
@@ -121,22 +103,27 @@ let recorder = null;
 let recTimer = null;
 let idleTimer = null;
 
+function status(text, ok = true) {
+  $('status').textContent = text;
+  $('state').classList.toggle('off', !ok);
+}
+
 fetch('/info').then((r) => r.json()).then((i) => { $('url').textContent = i.url; });
 
 $('copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText($('url').textContent);
-    $('copy').textContent = 'Copied';
+    $('hint').textContent = 'Link copied';
   } catch (_) {
-    $('copy').textContent = 'Copy failed';
+    $('hint').textContent = 'Could not copy the link';
   }
-  setTimeout(() => { $('copy').textContent = 'Copy link'; }, 1500);
+  setTimeout(() => { $('hint').textContent = 'Same Wi-Fi only'; }, 1500);
 };
 
 function show(streaming, message) {
   $('pair').hidden = streaming;
   stage.hidden = !streaming;
-  if (message) $('status').textContent = message;
+  if (message) status(message);
   if (streaming) {
     wake();
   } else {
@@ -198,13 +185,13 @@ events.addEventListener('offer', async (e) => {
       body: JSON.stringify({ id, sdp: conn.localDescription.sdp }),
     });
     if (!res.ok) throw new Error('the phone gave up waiting');
-    $('status').textContent = 'Phone found, connecting…';
+    status('Phone found, connecting…');
   } catch (err) {
-    if (conn === pc) { pc = null; conn.close(); show(false, 'Could not connect: ' + err.message); }
+    if (conn === pc) { pc = null; conn.close(); show(false); status('Could not connect: ' + err.message, false); }
   }
 });
-events.onerror = () => { $('status').textContent = 'Server not reachable. Is qrcast still running?'; };
-events.onopen = () => { if (!pc) $('status').textContent = 'Waiting for the phone…'; };
+events.onerror = () => status('Server not reachable. Is qrcast still running?', false);
+events.onopen = () => { if (!pc) status('Waiting for phone'); };
 
 function showSize() {
   if (video.videoWidth) $('stat').textContent = video.videoWidth + ' × ' + video.videoHeight;
